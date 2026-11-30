@@ -54,9 +54,10 @@ packages/
 `releases/latest/download/<CHECKSUMS>`, takes the asset hash from that file,
 and writes `build/generated/<name>/PKGBUILD`. The generated file is built
 like any other package; because its content changes with the version, the
-cache is invalidated when upstream publishes a new release. A missing
-`SHA256SUMS` asset or an unexpected tag is reported as a skipped entry
-(fail-closed).
+cache is invalidated when upstream publishes a new release. Templates can
+also use `@TAG@` (the raw release tag) in source URLs when the tag is not
+`v$pkgver`, for example `Fractals-v9`. A missing `SHA256SUMS` asset or an
+unexpected tag is reported as a skipped entry (fail-closed).
 
 ## Build flow
 

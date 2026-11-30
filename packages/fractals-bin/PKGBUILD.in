@@ -1,0 +1,71 @@
+# Maintainer: Yoann
+# Rendered by scripts/discover.sh from release.conf.
+pkgname=fractals-bin
+pkgver=@PKGVER@
+pkgrel=1
+pkgdesc="Multiple fractal generator: Mandelbrot, Julia, Burning Ship, Tricorn, Newton"
+arch=('x86_64')
+url="https://github.com/YoannDev90/Fractals"
+license=('MIT')
+depends=(
+  glibc
+  gcc-libs
+  icu
+  zlib
+  libx11
+  libxext
+  libxrender
+  libxcb
+  libxi
+  libxcursor
+  libxrandr
+  libxfixes
+  libxkbcommon
+  libice
+  libsm
+  fontconfig
+  freetype2
+  libglvnd
+)
+options=('!strip' '!debug')
+source=(
+  "Fractals-linux-x64::$url/releases/download/@TAG@/Fractals-linux-x64"
+  "fractal.png::$url/raw/@TAG@/src/Fractals/Assets/fractal.png"
+)
+# The icon is cosmetic; the executable above is the checksummed artifact.
+sha256sums=('@SHA256@' 'SKIP')
+
+package() {
+  install -Dm755 "$srcdir/Fractals-linux-x64" "$pkgdir/usr/lib/fractals/Fractals"
+  install -Dm644 "$srcdir/fractal.png" "$pkgdir/usr/share/pixmaps/fractals.png"
+
+  install -d "$pkgdir/usr/bin"
+  cat >"$pkgdir/usr/bin/fractals" <<'EOF'
+#!/bin/sh
+# The app reads and writes config.toml next to its executable. Run a
+# per-user hardlink (or copy) from a writable directory instead of
+# installing the binary in a read-only system path.
+data="${XDG_DATA_HOME:-$HOME/.local/share}/Fractals"
+mkdir -p "$data" || exit 1
+if [ ! -e "$data/Fractals" ] || [ /usr/lib/fractals/Fractals -nt "$data/Fractals" ]; then
+  rm -f "$data/Fractals"
+  ln /usr/lib/fractals/Fractals "$data/Fractals" 2>/dev/null ||
+    cp /usr/lib/fractals/Fractals "$data/Fractals" || exit 1
+fi
+exec "$data/Fractals" "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/fractals"
+
+  install -d "$pkgdir/usr/share/applications"
+  cat >"$pkgdir/usr/share/applications/fractals.desktop" <<'EOF'
+[Desktop Entry]
+Name=Fractals
+Comment=Multiple fractal generator
+Exec=fractals
+Icon=fractals
+Terminal=false
+Type=Application
+Categories=Graphics;Education;
+Keywords=fractal;mandelbrot;julia;
+EOF
+}

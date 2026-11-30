@@ -107,11 +107,14 @@ register_url() {
 #   GITHUB_REPO=owner/repo
 #   ASSET=name-{version}-linux.tar.gz
 # The tag comes from the redirect of releases/latest/download/<CHECKSUMS>
-# and the checksum from that file. The generated file is a normal PKGBUILD:
-# no network call during makepkg, and its content changes with the version,
-# so the build cache is invalidated when upstream publishes a new release.
+# and the checksum from that file. Templates get @PKGVER@ (numeric version),
+# @TAG@ (raw release tag, for source URLs) and @SHA256@. Tags such as
+# v1.2.3 or Fractals-v9 are accepted. The generated file is a normal
+# PKGBUILD: no network call during makepkg, and its content changes with the
+# version, so the build cache is invalidated when upstream publishes a new
+# release.
 render_template() {
-  local tpl="$1" dir name conf url tag_url asset sha sums version
+  local tpl="$1" dir name conf url tag_url tag asset sha sums version
   local GITHUB_REPO="" ASSET="" CHECKSUMS="SHA256SUMS"
   dir="$(dirname "$tpl")"
   name="$(basename "$dir")"
@@ -151,9 +154,18 @@ render_template() {
     skip "cannot resolve the latest release" "$GITHUB_REPO"
     return 0
   }
-  version="${tag_url##*/download/}"
-  version="${version%%/*}"
-  version="${version#v}"
+  tag="${tag_url##*/download/}"
+  tag="${tag%%/*}"
+  if [[ ! "$tag" =~ ^[A-Za-z0-9._+-]+$ ]]; then
+    skip "unexpected release tag in '$tag_url'" "$GITHUB_REPO"
+    return 0
+  fi
+  version="$tag"
+  if [[ "$version" == [vV]* ]]; then
+    version="${version:1}"
+  elif [[ "$version" =~ ^[A-Za-z].*[vV]([0-9].*)$ ]]; then
+    version="${BASH_REMATCH[1]}"
+  fi
   if [[ ! "$version" =~ ^[0-9][A-Za-z0-9._+]*$ ]]; then
     skip "unexpected release tag in '$tag_url'" "$GITHUB_REPO"
     return 0
@@ -177,7 +189,8 @@ render_template() {
   fi
 
   mkdir -p "$BUILD_DIR/generated/$name"
-  sed -e "s/@PKGVER@/$version/g" -e "s/@SHA256@/$sha/g" "$tpl" \
+  sed -e "s/@PKGVER@/$version/g" -e "s/@TAG@/$tag/g" \
+    -e "s/@SHA256@/$sha/g" "$tpl" \
     >"$BUILD_DIR/generated/$name/PKGBUILD"
   log "generated: $name $version ($asset)"
 }

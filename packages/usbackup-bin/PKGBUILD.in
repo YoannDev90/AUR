@@ -1,0 +1,24 @@
+# Maintainer: Yoann
+# Rendered by scripts/discover.sh from release.conf.
+pkgname=usbackup-bin
+pkgver=@PKGVER@
+pkgrel=1
+pkgdesc="Automated USB backup agent: detects USB keys and runs signed rsync backups"
+arch=('x86_64')
+url="https://github.com/YoannDev90/USBackup"
+license=('MIT')
+depends=(
+  glibc
+  gcc-libs
+  systemd-libs
+  libcap
+  rsync
+  udisks2
+)
+options=('!strip' '!debug')
+source=("usbackup-linux-amd64::$url/releases/download/@TAG@/usbackup-linux-amd64")
+sha256sums=('@SHA256@')
+
+package() {
+  install -Dm755 "$srcdir/usbackup-linux-amd64" "$pkgdir/usr/bin/usbackup"
+}
