@@ -102,14 +102,108 @@ register_url() {
   log "included: $base ($url)"
 }
 
-# 1. Local folders ---------------------------------------------------------
+# Renders packages/<name>/PKGBUILD.in with the latest release of the GitHub
+# repository declared in the sibling release.conf:
+#   GITHUB_REPO=owner/repo
+#   ASSET=name-{version}-linux.tar.gz
+# The tag comes from the redirect of releases/latest/download/<CHECKSUMS>
+# and the checksum from that file. The generated file is a normal PKGBUILD:
+# no network call during makepkg, and its content changes with the version,
+# so the build cache is invalidated when upstream publishes a new release.
+render_template() {
+  local tpl="$1" dir name conf url tag_url asset sha sums version
+  local GITHUB_REPO="" ASSET="" CHECKSUMS="SHA256SUMS"
+  dir="$(dirname "$tpl")"
+  name="$(basename "$dir")"
+  conf="$dir/release.conf"
+
+  if [[ ! -f "$conf" ]]; then
+    skip "missing release.conf" "$tpl"
+    return 0
+  fi
+  # shellcheck disable=SC1090  # package-provided file
+  if ! source "$conf"; then
+    skip "unreadable release.conf" "$conf"
+    return 0
+  fi
+  if [[ ! "$GITHUB_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+    skip "release.conf: invalid GITHUB_REPO '$GITHUB_REPO'" "$conf"
+    return 0
+  fi
+  if [[ -z "$ASSET" ]]; then
+    skip "release.conf: ASSET is empty" "$conf"
+    return 0
+  fi
+  if [[ -z "$CHECKSUMS" ]]; then
+    CHECKSUMS="SHA256SUMS"
+  fi
+  if [[ "$CHECKSUMS" == */* || "$CHECKSUMS" == *..* ]]; then
+    skip "release.conf: invalid CHECKSUMS '$CHECKSUMS'" "$conf"
+    return 0
+  fi
+
+  url="https://github.com/$GITHUB_REPO/releases/latest/download/$CHECKSUMS"
+  # %{redirect_url} is the first Location header, i.e. the versioned URL
+  # (.../releases/download/v1.2.3/SHA256SUMS), not the signed blob URL.
+  tag_url="$(curl -fsSI --retry 3 --retry-delay 2 --retry-all-errors \
+    --connect-timeout 10 --max-time 60 -o /dev/null -w '%{redirect_url}' \
+    "$url")" || {
+    skip "cannot resolve the latest release" "$GITHUB_REPO"
+    return 0
+  }
+  version="${tag_url##*/download/}"
+  version="${version%%/*}"
+  version="${version#v}"
+  if [[ ! "$version" =~ ^[0-9][A-Za-z0-9._+]*$ ]]; then
+    skip "unexpected release tag in '$tag_url'" "$GITHUB_REPO"
+    return 0
+  fi
+
+  sums="$(curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors \
+    --connect-timeout 10 --max-time 60 "$url")" || {
+    skip "cannot download $CHECKSUMS" "$url"
+    return 0
+  }
+  asset="${ASSET//\{version\}/$version}"
+  if [[ "$asset" == */* || "$asset" == *..* ]]; then
+    skip "invalid ASSET '$asset'" "$conf"
+    return 0
+  fi
+  sha="$(printf '%s\n' "$sums" |
+    awk -v f="$asset" '$2 == f || $2 == "./" f { print $1 }')"
+  if [[ ! "$sha" =~ ^[0-9a-f]{64}$ ]]; then
+    skip "no $CHECKSUMS entry for $asset" "$GITHUB_REPO"
+    return 0
+  fi
+
+  mkdir -p "$BUILD_DIR/generated/$name"
+  sed -e "s/@PKGVER@/$version/g" -e "s/@SHA256@/$sha/g" "$tpl" \
+    >"$BUILD_DIR/generated/$name/PKGBUILD"
+  log "generated: $name $version ($asset)"
+}
+
+# 1. Templates -------------------------------------------------------------
+for tpl in "$ROOT"/packages/*/PKGBUILD.in; do
+  if [[ -f "$tpl" ]]; then
+    render_template "$tpl"
+  fi
+done
+
+# 2. Local folders ---------------------------------------------------------
 for dir in "$ROOT"/packages/*/; do
   if [[ -f "$dir/PKGBUILD" ]]; then
     register_dir "${dir%/}"
   fi
 done
 
-# 2. Manifest --------------------------------------------------------------
+# 3. Generated PKGBUILDs ---------------------------------------------------
+for dir in "$BUILD_DIR"/generated/*/; do
+  if [[ -d "$dir" ]]; then
+    register_dir "${dir%/}"
+  fi
+done
+
+# 4. Manifest --------------------------------------------------------------
 if [[ -f "$MANIFEST" ]]; then
   log "manifest: $MANIFEST"
   while IFS= read -r line || [[ -n "$line" ]]; do

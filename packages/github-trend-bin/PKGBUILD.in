@@ -1,9 +1,10 @@
 # Maintainer: Yoann
-# Vendored on purpose: the v3 rewrite no longer publishes a PKGBUILD asset,
-# so this builds the release tarball directly instead of tracking a URL in
-# packages.txt.
+# Template rendered by scripts/discover.sh: the version and the checksum come
+# from the latest GitHub release (release.conf next to this file). The
+# generated PKGBUILD lands in build/generated/github-trend-bin/, so its
+# content changes when upstream publishes a new tag and the cache follows.
 pkgname=github-trend-bin
-pkgver=3.0.0
+pkgver=@PKGVER@
 pkgrel=1
 pkgdesc="GitHub trending repositories, native and fast"
 arch=('x86_64')
@@ -33,7 +34,7 @@ depends=(
 )
 options=('!strip' '!debug')
 source=("$url/releases/download/v$pkgver/github-trend-$pkgver-linux.tar.gz")
-sha256sums=('0a1f17d3ea88517fe03d9f7e17333c346ef5fa8f8fcff829224ef0a811b70ed4')
+sha256sums=('@SHA256@')
 
 package() {
   install -d "$pkgdir/opt/github-trend"

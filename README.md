@@ -35,9 +35,33 @@ URLs are **re-downloaded on every run**: you get AUR updates without
 changing anything in the repository. A URL ending in `.git` is cloned,
 everything else is read as a `PKGBUILD` file.
 
+### 3. A generated PKGBUILD (`PKGBUILD.in`)
+
+When the release asset name contains the version, a static URL cannot
+follow it. Keep a template and let discovery inject the version and the
+checksum from the latest GitHub release:
+
+```text
+packages/
+└── my-tool/
+    ├── PKGBUILD.in    # pkgver=@PKGVER@ and sha256sums=('@SHA256@')
+    └── release.conf   # GITHUB_REPO=owner/repo
+                       # ASSET=my-tool-{version}-linux.tar.gz
+                       # CHECKSUMS=SHA256SUMS   (optional, this is the default)
+```
+
+`scripts/discover.sh` reads the latest tag from the redirect of
+`releases/latest/download/<CHECKSUMS>`, takes the asset hash from that file,
+and writes `build/generated/<name>/PKGBUILD`. The generated file is built
+like any other package; because its content changes with the version, the
+cache is invalidated when upstream publishes a new release. A missing
+`SHA256SUMS` asset or an unexpected tag is reported as a skipped entry
+(fail-closed).
+
 ## Build flow
 
-1. **discovery** — `packages/*/PKGBUILD` + `packages.txt` → `.ci/packages.tsv`
+1. **discovery** — `packages/*/PKGBUILD`, generated `PKGBUILD.in` templates
+   + `packages.txt` → `.ci/packages.tsv`
 2. **build** — Arch container, non-root user, in two phases: dependencies
    and sources first, serially (`makepkg --syncdeps --nobuild` — pacman has
    a single global lock), then up to `BUILD_JOBS` packages (default 2)
