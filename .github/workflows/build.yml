@@ -209,6 +209,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read # wait for the Pages artifact to become visible
       contents: read
       pages: write
       id-token: write
@@ -229,6 +230,38 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: repo
+
+      # The artifact service is eventually consistent: deploy-pages lists the
+      # run's artifacts once and fails when the freshly uploaded
+      # `github-pages` artifact is not visible yet. Wait until the list has
+      # shown it twice in a row before handing over.
+      - name: Wait for the Pages artifact
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const name = 'github-pages';
+            const deadline = Date.now() + 120000;
+            let sightings = 0;
+            for (;;) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: Number(context.runId),
+                per_page: 100,
+              });
+              sightings = data.artifacts.some((a) => a.name === name)
+                ? sightings + 1
+                : 0;
+              if (sightings >= 2) {
+                core.info(`artifact ${name} is visible`);
+                return;
+              }
+              if (Date.now() > deadline) {
+                core.setFailed(`artifact ${name} did not become visible within 120 s`);
+                return;
+              }
+              await new Promise((resolve) => setTimeout(resolve, 5000));
+            }
 
       - name: Deploy to Pages
         id: deployment

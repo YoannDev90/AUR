@@ -15,7 +15,8 @@
 #
 # '#' starts a comment. This file may stay empty.
 #
-https://github.com/YoannDev90/Github-Trend/releases/latest/download/PKGBUILD
+# github-trend-bin is vendored in packages/github-trend-bin/: the v3 rewrite
+# stopped publishing a PKGBUILD release asset.
 
 # android-tools suite (Rust workspace): one PKGBUILD per tool, all built
 # from the same release tarball. Re-downloaded on every run, so a

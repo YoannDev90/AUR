@@ -1,0 +1,60 @@
+# Maintainer: Yoann
+# Vendored on purpose: the v3 rewrite no longer publishes a PKGBUILD asset,
+# so this builds the release tarball directly instead of tracking a URL in
+# packages.txt.
+pkgname=github-trend-bin
+pkgver=3.0.0
+pkgrel=1
+pkgdesc="GitHub trending repositories, native and fast"
+arch=('x86_64')
+url="https://github.com/YoannDev90/Github-Trend"
+license=('MIT')
+depends=(
+  alsa-lib
+  brotli
+  bzip2
+  expat
+  fontconfig
+  freetype2
+  gcc-libs
+  glibc
+  libglvnd
+  libpng
+  libx11
+  libxau
+  libxcb
+  libxdmcp
+  libxext
+  libxi
+  libxrender
+  libxtst
+  xdg-utils
+  zlib
+)
+options=('!strip' '!debug')
+source=("$url/releases/download/v$pkgver/github-trend-$pkgver-linux.tar.gz")
+sha256sums=('0a1f17d3ea88517fe03d9f7e17333c346ef5fa8f8fcff829224ef0a811b70ed4')
+
+package() {
+  install -d "$pkgdir/opt/github-trend"
+  cp -a "$srcdir/GithubTrend/." "$pkgdir/opt/github-trend/"
+
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/github-trend/bin/GithubTrend "$pkgdir/usr/bin/github-trend"
+
+  install -Dm644 "$srcdir/GithubTrend/lib/GithubTrend.png" \
+    "$pkgdir/usr/share/pixmaps/github-trend.png"
+
+  install -d "$pkgdir/usr/share/applications"
+  cat >"$pkgdir/usr/share/applications/github-trend.desktop" <<'EOF'
+[Desktop Entry]
+Name=Github Trend
+Comment=GitHub trending repositories, native and fast
+Exec=github-trend
+Icon=github-trend
+Terminal=false
+Type=Application
+Categories=Network;Utility;
+Keywords=github;trending;
+EOF
+}
