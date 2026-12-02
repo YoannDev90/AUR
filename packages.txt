@@ -22,15 +22,24 @@
 # from the same release tarball. Re-downloaded on every run, so a
 # regenerated PKGBUILD (scripts/make_pkgbuild.py in that repository) is
 # picked up here without any push.
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/android-perf/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/apkctl/PKGBUILD
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/apkscan/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/assetgen/PKGBUILD
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/atrace/PKGBUILD
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/devstate/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/dp2px/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/iconkit/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/layoutlint/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/logstream/PKGBUILD
-https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/perfpoll/PKGBUILD
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/netprof/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/resclean/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/scenediff/PKGBUILD
-https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/startperf/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/svg2vd/PKGBUILD
+https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/uiflow/PKGBUILD
 https://raw.githubusercontent.com/YoannDev90/android-tools/main/packaging/arch/uitool/PKGBUILD
+
+# PairFree: the upstream release ships a Linux desktop tarball, and the AUR
+# package already tracks it. Re-downloading the AUR PKGBUILD keeps this repo
+# in sync with the AUR maintainer.
+https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=pairfree-bin
